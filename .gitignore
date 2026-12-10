@@ -9,3 +9,4 @@ mutants/
 .mutmut-cache
 .idea/
 .vscode/
+pynguin-report/
