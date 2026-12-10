@@ -1,0 +1,11 @@
+venv/
+.hypothesis/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+mutants/
+.mutmut-cache
+.idea/
+.vscode/
