@@ -1,0 +1,2 @@
+suite=tests_ai2 mutants=115 killed=114 survived=1 score=99.1%
+  SURVIVED L62 CRP 50->51

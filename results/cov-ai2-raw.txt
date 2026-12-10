@@ -1,0 +1,66 @@
+.....................................................FF......            [100%]
+================================== FAILURES ===================================
+_________________ test_total_score_out_of_range_raises[args3] _________________
+
+args = (0, 41, 0, 0, 0)
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            (-1, 0, 0, 0, 0),    # att below 0
+            (11, 0, 0, 0, 0),    # att above 10
+            (0, -1, 0, 0, 0),    # lab below 0
+            (0, 41, 0, 0, 0),    # lab above 40 (spec boundary)
+            (0, 50, 0, 0, 0),    # lab at 50 is still above the spec maximum of 40
+            (0, 0, -1, 0, 0),    # quiz1 below 0
+            (0, 0, 11, 0, 0),    # quiz1 above 10
+            (0, 0, 0, -1, 0),    # quiz2 below 0
+            (0, 0, 0, 11, 0),    # quiz2 above 10
+            (0, 0, 0, 0, -1),    # exam below 0
+            (0, 0, 0, 0, 31),    # exam above 30
+        ],
+    )
+    def test_total_score_out_of_range_raises(args):
+>       with pytest.raises(ValueError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests_ai2\test_calc_ai2.py:144: Failed
+_________________ test_total_score_out_of_range_raises[args4] _________________
+
+args = (0, 50, 0, 0, 0)
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            (-1, 0, 0, 0, 0),    # att below 0
+            (11, 0, 0, 0, 0),    # att above 10
+            (0, -1, 0, 0, 0),    # lab below 0
+            (0, 41, 0, 0, 0),    # lab above 40 (spec boundary)
+            (0, 50, 0, 0, 0),    # lab at 50 is still above the spec maximum of 40
+            (0, 0, -1, 0, 0),    # quiz1 below 0
+            (0, 0, 11, 0, 0),    # quiz1 above 10
+            (0, 0, 0, -1, 0),    # quiz2 below 0
+            (0, 0, 0, 11, 0),    # quiz2 above 10
+            (0, 0, 0, 0, -1),    # exam below 0
+            (0, 0, 0, 0, 31),    # exam above 30
+        ],
+    )
+    def test_total_score_out_of_range_raises(args):
+>       with pytest.raises(ValueError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests_ai2\test_calc_ai2.py:144: Failed
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.7-final-0 _______________
+
+Name      Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------
+calc.py      39      0     30      0   100%
+-----------------------------------------------------
+TOTAL        39      0     30      0   100%
+=========================== short test summary info ===========================
+FAILED tests_ai2/test_calc_ai2.py::test_total_score_out_of_range_raises[args3]
+FAILED tests_ai2/test_calc_ai2.py::test_total_score_out_of_range_raises[args4]
+2 failed, 59 passed in 1.41s

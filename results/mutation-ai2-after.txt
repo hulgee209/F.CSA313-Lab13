@@ -1,0 +1,1 @@
+suite=tests_ai2 mutants=115 killed=115 survived=0 score=100.0%

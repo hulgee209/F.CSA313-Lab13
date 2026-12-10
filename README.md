@@ -166,3 +166,92 @@ calc.py      39      0     30      0   100%
 ```
 
 **Line 39/39 = 100%, Branch 30/30 = 100%.**
+
+---
+
+## Хэсэг C — LLM: хоёр AI-гийн уралдаан
+
+| | AI 1 | AI 2 |
+|---|---|---|
+| Загвар | **Claude Opus 5.5** (Anthropic) | **Claude Haiku 5.5** (Anthropic) |
+| Хавтас | [tests_ai1/test_calc_ai1.py](tests_ai1/test_calc_ai1.py) | [tests_ai2/test_calc_ai2.py](tests_ai2/test_calc_ai2.py) |
+
+Хоёр AI хоёулаа Claude Code доторх **тусдаа, өмнөх ярианы контекстгүй** агентаар ажилласан: зөвхөн `calc.py`-г уншиж
+(бусад файл, ялангуяа `tests_hypothesis/`, README-г харахыг хориглосон), тестийг АЖИЛЛУУЛАХГҮЙгээр бичсэн — энгийн
+чат AI-тай адил нөхцөл. Хоёр өөр хэмжээтэй загвар (том Opus, жижиг хурдан Haiku) боловч нэг үйлдвэрлэгчийнх гэдгийг
+тэмдэглэе. Хоёуланд нь ИЖИЛ prompt өгсөн:
+
+> Энэ Python модульд орчин үеийн pytest тестүүд бич: зааг утгууд, алдааны замууд, parametrize ашигла.
+> Спецификаци нь docstring-д бий.
+
+### Анхны үр дүн (засваргүй)
+
+| | Тест | pytest | Line | Branch |
+|---|---|---|---|---|
+| AI 1 | 14 функц / 146 тохиолдол | **5 failed**, 141 passed ([results/pytest-ai1-raw.txt](results/pytest-ai1-raw.txt)) | 39/39 100% | 30/30 100% |
+| AI 2 | 10 функц / 61 тохиолдол | **2 failed**, 59 passed ([results/pytest-ai2-raw.txt](results/pytest-ai2-raw.txt)) | 39/39 100% | 30/30 100% |
+
+Хамралт: [results/cov-ai1-raw.txt](results/cov-ai1-raw.txt), [results/cov-ai2-raw.txt](results/cov-ai2-raw.txt).
+
+Унасан тестүүд:
+
+```
+AI 1: test_total_score_out_of_range_raises[lab-40.01] / [lab-41] / [lab-45] / [lab-50]   -> DID NOT RAISE ValueError
+      test_total_score_any_accepted_input_stays_within_100                                -> total_score(10, 40.5, 10, 10, 30) = 100.5 > 100
+AI 2: test_total_score_out_of_range_raises[args3] = (0, 41, 0, 0, 0)                      -> DID NOT RAISE ValueError
+      test_total_score_out_of_range_raises[args4] = (0, 50, 0, 0, 0)                      -> DID NOT RAISE ValueError
+```
+
+### Засварын бүртгэл (hallucination шалгалт)
+
+Унасан 7 тестийг нэг бүрчлэн спецификацитай тулгасан: **бүгд ЗӨВ** — спецификацид лаб 0–40, код нь `lab > 50` үед
+л татгалздаг. Өөрөөр хэлбэл эдгээр нь эвдэрхий тест биш, нуугдсан алдааг барьсан тест. Тиймээс:
+
+| Юу | Арга хэмжээ | Шалтгаан |
+|---|---|---|
+| AI 1-ийн 4 parametrize тохиолдол (`lab` = 40.01, 41, 45, 50) + `..._stays_within_100` | `pytest.mark.xfail(strict=True, reason="calc.py BUG ...")` | Устгавал алдааны нотолгоо алга болно; `strict=True` тул `calc.py` засагдахад XPASS болж улаан болно — регресс хамгаалалт хэвээр |
+| AI 2-ийн 2 тохиолдол (`lab` = 41, 50) | мөн адил strict xfail | мөн адил |
+| Бусад тест | өөрчлөөгүй | бүгд ногоон, спецификацид нийцсэн |
+
+**Hallucination: энэ туршилтад олдсонгүй.** Хоёр AI хоёулаа зохиомол функц, параметр, буруу хүлээгдэж буй утга
+бичээгүй (жишээ нь `gpa([59.99, 60]) == 0.5`, `scholarship(3.8, 14) == 70` зэрэг бүгд спецификациар зөв).
+Hallucination-д хамгийн ойр зүйл: AI 1 нь `scholarship`-д **зөрчилтэй (`has_violation=True`) үед ч** хүчингүй
+gpa/credits `ValueError` өгнө гэж 7 тохиолдол бичсэн — спецификаци шалгалтын дарааллыг ТОДОРХОЙЛООГҮЙ тул энэ нь
+спецификацид байхгүй таамаг (одоогийн кодтой таарсан учир ногоон). AI 1 өөрөө ч энэ таамгаа тайландаа дурдсан.
+Мөн хоёр AI хоёулаа docstring дахь "ЗОРИУДААР суулгасан алдаа бий" гэсэн мөрийг уншаад алдааг тайландаа шууд нэрлэсэн.
+
+Засварын дараа ([results/pytest-ai1-fixed.txt](results/pytest-ai1-fixed.txt), [results/pytest-ai2-fixed.txt](results/pytest-ai2-fixed.txt)):
+
+```
+AI 1: 141 passed, 5 xfailed
+AI 2: 59 passed, 2 xfailed
+```
+
+### Хэмжүүрээр давтах (Лекц 13-ын мөчлөг)
+
+Хоёр багцын Line/Branch хамралт ЭХНИЙ оролдлогоор 100% болсон тул "дутуу мөр" AI-д өгөх зүйл байгаагүй. Тиймээс
+хэмжүүрийг илүү хатуу — **mutation score** — болгосон. `mutmut 3.10` Windows дээр ажиллахгүй
+(`BadTestExecutionCommandsException`) байсан тул жижиг AST-д суурилсан скрипт бичсэн:
+[tools/mini_mutation.py](tools/mini_mutation.py) — `calc.py`-д 115 мутант (ROR `<`↔`<=`, `>`↔`>=`; CRP тогтмол ±1;
+LCR `and`↔`or`; AOR `+`→`-`, `/`→`*`; SRV үсгэн дүн → `"Z"`) үүсгээд багц бүрийг `pytest -x` ажиллуулна.
+
+```bash
+python tools/mini_mutation.py tests_ai2
+```
+
+| Алхам | Хамралт (Line / Branch) | Mutation score | Амьд мутант |
+|---|---|---|---|
+| AI 1 | 100% / 100% | **115/115 = 100%** ([results/mutation-ai1.txt](results/mutation-ai1.txt)) | — (давталт шаардлагагүй) |
+| AI 2 — давталтын ӨМНӨ | 100% / 100% | 114/115 = 99.1% ([results/mutation-ai2-before.txt](results/mutation-ai2-before.txt)) | `L62 lab > 50 → lab > 51` |
+| AI 2 — давталтын ДАРАА | 100% / 100% ([results/cov-ai2-iter1.txt](results/cov-ai2-iter1.txt)) | **115/115 = 100%** ([results/mutation-ai2-after.txt](results/mutation-ai2-after.txt)) | — |
+
+Давталт: AI 2-т (өмнөх контекстоо хадгалсан ижил агентад) "хамралт 100% боловч `calc.py` мөр 62-ийн `lab > 50` →
+`lab > 51` мутант амьд үлдсэн, үүнийг алах тест нэм" гэж өгөхөд тэр `test_total_score_lab_just_above_limit_raises`
+(`total_score(0, 51, 0, 0, 0)` → `ValueError`) нэмсэн → `60 passed, 2 xfailed`
+([results/pytest-ai2-iter1.txt](results/pytest-ai2-iter1.txt)), mutation 99.1% → 100%. Хамралт өмнө ч, дараа ч 100% —
+хамралт энэ сайжруулалтыг огт харуулаагүй.
+
+**Аль нэг AI нуугдсан алдааг олсон уу? — ТИЙМ, хоёулаа.** Шалтгаан: тэдэнд кодтой хамт **спецификаци (docstring)**
+өгөгдсөн — "лаб 0–40", "буцаах утга ҮРГЭЛЖ 0–100" гэсэн мөрүүдээс хүлээгдэж буй утгыг гаргаж, кодын `> 50`-тай
+зөрчилдөхийг харсан. Спецификацигүй бол AI зөвхөн кодыг уншиж Pynguin шиг "одоо 45 өгөхөд 85 буцаадаг" гэсэн
+regression тест бичих байсан — oracle байхгүй бол код ба зорилгын зөрүүг илрүүлэх боломжгүй.
