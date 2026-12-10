@@ -1,0 +1,66 @@
+........................................................................ [ 29%]
+..........................xxxx.......................................... [ 58%]
+.x.....................................................xx............... [ 87%]
+....FF..........................                                         [100%]
+================================== FAILURES ===================================
+__________________ test_total_score_error_contract_one_field __________________
+
+    @settings(max_examples=500, derandomize=True)
+>   @given(vals=one_field_out_of_spec())
+                   ^^^
+
+tests_hypothesis\test_properties.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+vals = {'att': 0, 'exam': 0, 'lab': 41, 'quiz1': 0, ...}
+
+    @settings(max_examples=500, derandomize=True)
+    @given(vals=one_field_out_of_spec())
+    def test_total_score_error_contract_one_field(vals):
+        """[АЛДААНЫ ГЭРЭЭ] Нэг бүрэлдэхүүн спецификацийн мужаас гарвал ValueError заавал."""
+        if _spec_valid(**vals):
+            assert calc.total_score(**vals) == sum(vals.values())
+        else:
+>           with pytest.raises(ValueError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE <class 'ValueError'>
+E           Failing test case: test_total_score_error_contract_one_field(
+E               vals={'att': 0, 'lab': 41, 'quiz1': 0, 'quiz2': 0, 'exam': 0},
+E           )
+
+tests_hypothesis\test_properties.py:171: Failed
+_________________ test_total_score_always_0_to_100_one_field __________________
+
+    @settings(max_examples=2000, derandomize=True)   # тогтмол seed — багш дахин ажиллуулахад ижил үр дүн
+>   @given(vals=one_field_out_of_spec())
+                   ^^^
+
+tests_hypothesis\test_properties.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+vals = {'att': 1, 'exam': 30, 'lab': 50, 'quiz1': 10, ...}
+
+    @settings(max_examples=2000, derandomize=True)   # тогтмол seed — багш дахин ажиллуулахад ижил үр дүн
+    @given(vals=one_field_out_of_spec())
+    def test_total_score_always_0_to_100_one_field(vals):
+        """[МУЖ/ИНВАРИАНТ] Утга буцаасан бол ҮРГЭЛЖ 0..100.
+        target(): Hypothesis-ийг нийт оноог ИХЭСГЭХ чиглэлд хайлгана (targeted PBT)."""
+        try:
+            total = calc.total_score(**vals)
+        except ValueError:
+            return
+        target(float(total), label="total")
+>       assert 0 <= total <= 100
+E       assert 101 <= 100
+E       Failing test case: test_total_score_always_0_to_100_one_field(
+E           vals={'att': 1, 'lab': 50, 'quiz1': 10, 'quiz2': 10, 'exam': 30},
+E       )
+E       Highest target score: 110  (label='total')
+
+tests_hypothesis\test_properties.py:185: AssertionError
+================================= Hypothesis ==================================
+`git apply .hypothesis\patches\2026-12-10--575bc402.patch` to add failing test cases to your code.
+=========================== short test summary info ===========================
+FAILED tests_hypothesis/test_properties.py::test_total_score_error_contract_one_field
+FAILED tests_hypothesis/test_properties.py::test_total_score_always_0_to_100_one_field
+2 failed, 239 passed, 7 xfailed in 4.76s
