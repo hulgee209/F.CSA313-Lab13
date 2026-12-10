@@ -88,3 +88,81 @@ def test_7():
 assertion нь зөвхөн одоогийн зан төлөвийг тэмдэглэдэг — `total_score(10, 45, 10, 10, 30)` гэж дуудсан бол
 `assert var == 105` гэж бичээд (спецификацид 100-аас их байж болохгүй) "зөв" гэж үзэх байсан, "буруу" гэж хэлж чадахгүй. Тиймээс Pynguin-ий тестүүд ирээдүйн өөрчлөлтийг барих
 regression хамгаалалт өгдөг ч одоо байгаа алдааг илрүүлэх чадваргүй.
+
+---
+
+## Хэсэг B — Hypothesis (шинж чанарт суурилсан тест)
+
+Файл: [tests_hypothesis/test_properties.py](tests_hypothesis/test_properties.py) — **14 шинж чанар, 6 төрөл**.
+`tests_hypothesis/conftest.py`-д `derandomize=True` профайл — тогтмол seed тул дахин ажиллуулахад ижил үр дүн гарна.
+
+| # | Тест | Функц | Төрөл |
+|---|---|---|---|
+| 1 | `test_letter_grade_in_valid_set` | letter_grade | Гаралтын олонлог |
+| 2 | `test_letter_grade_error_contract` | letter_grade | Алдааны гэрээ (-1000..1000) |
+| 3 | `test_letter_grade_monotone` | letter_grade | Монотон |
+| 4 | `test_gpa_range_and_oracle` | gpa | Муж/инвариант + oracle |
+| 5 | `test_gpa_metamorphic_permutation_and_duplication` | gpa | Метаморф (холих, давхарлах) |
+| 6 | `test_gpa_empty_raises` | gpa | Алдааны гэрээ |
+| 7 | `test_scholarship_output_set_and_violation` | scholarship | Гаралтын олонлог |
+| 8 | `test_scholarship_monotone` | scholarship | Монотон |
+| 9 | `test_scholarship_error_contract` | scholarship | Алдааны гэрээ |
+| 10 | `test_total_score_error_contract` (v1) | total_score | Алдааны гэрээ, 5 параметр бүгд -5..60 |
+| 11 | `test_total_score_always_0_to_100` (v1) | total_score | Муж/инвариант, 5 параметр бүгд -5..60 |
+| 12 | `test_total_score_metamorphic_plus_one` | total_score | Метаморф (exam+1 → нийт+1) |
+| 13 | `test_total_score_error_contract_one_field` (v2) | total_score | Алдааны гэрээ, нэг параметр -5..60 |
+| 14 | `test_total_score_always_0_to_100_one_field` (v2) | total_score | Муж/инвариант + `target()` |
+
+### Анхны оролдлого (v1) — өргөн муж ч алдаа ОЛДООГҮЙ
+
+Эхлээд `total_score`-ийн 5 параметрийг бүгдийг нь `st.integers(-5, 60)`-аас зэрэг үүсгэсэн (тест 10, 11):
+[results/pytest-hypothesis-v1-all-wide.txt](results/pytest-hypothesis-v1-all-wide.txt) → `12 passed`. Шалтгаан: алдааг
+илрүүлэхэд "бусад 4 параметр хүчинтэй + `lab` нь 41..50" байх ёстой; 66 утгаас санамсаргүй сонгоход магадлал нь
+ойролцоогоор (10/66)·(11/66)³·(31/66) ≈ 0.03% тул 500 жишээнд нэг ч удаа таараагүй — бусад параметрүүдийн аль нэг нь
+хүчингүй болж `ValueError` "зөв" шидэгдсээр байсан.
+
+### v2 — нэг удаад нэг параметр өргөн мужаас
+
+`one_field_out_of_spec()` стратеги: 4 параметрийг спецификацийн хүчинтэй мужаас, НЭГИЙГ нь `-5..60`-аас авна.
+Мөн 0..100 инвариантын тестэд `target(total)` нэмж, Hypothesis-ийг нийт оноог ихэсгэх тийш чиглүүлсэн.
+
+```bash
+pytest tests_hypothesis -q
+pytest tests_hypothesis --cov=calc --cov-report=term-missing --cov-branch
+```
+
+[results/pytest-hypothesis.txt](results/pytest-hypothesis.txt) — **2 failed, 12 passed**. Hypothesis-ийн shrink хийсэн
+ХАМГИЙН ЖИЖИГ сөрөг жишээнүүд:
+
+```
+FAILED test_total_score_error_contract_one_field
+E           Failed: DID NOT RAISE <class 'ValueError'>
+E               vals={'att': 0, 'lab': 41, 'quiz1': 0, 'quiz2': 0, 'exam': 0},
+
+FAILED test_total_score_always_0_to_100_one_field
+E       assert 101 <= 100
+E           vals={'att': 1, 'lab': 50, 'quiz1': 10, 'quiz2': 10, 'exam': 30},
+```
+
+**Алдааны тайлбар.** Спецификаци: лаб 0–40. Харин `calc.py`:
+
+```python
+    if lab < 0 or lab > 50:
+        raise ValueError("Лаб 0-40 хооронд")
+```
+
+Шалгалт `> 40`-ийн оронд `> 50` гэж бичигдсэн (алдааны мессеж нь хүртэл "0-40" гэсээр). Тиймээс:
+1. `lab=41` (хамгийн бага хүчингүй утга) `ValueError` өгөх ёстой байтал 41 гэж нийлбэр буцаана — алдааны гэрээ зөрчигдөнө.
+2. `lab` 41..50 бусад параметр дээд хязгаартаа байвал нийлбэр 100-аас давна: `1 + 50 + 10 + 10 + 30 = 101` —
+   "буцаах утга ҮРГЭЛЖ 0–100" гэсэн баталгаа зөрчигдөнө (хамгийн их нь 10+50+10+10+30 = 110).
+
+`calc.py`-г лабын даалгаврын дагуу засаагүй тул эдгээр 2 тест зориуд УЛААН хэвээр — алдааны нотолгоо.
+
+[results/cov-hypothesis.txt](results/cov-hypothesis.txt):
+
+```
+Name      Stmts   Miss Branch BrPart  Cover   Missing
+calc.py      39      0     30      0   100%
+```
+
+**Line 39/39 = 100%, Branch 30/30 = 100%.**
